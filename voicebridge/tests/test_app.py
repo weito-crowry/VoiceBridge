@@ -469,7 +469,7 @@ class ManualRecognitionAppTests(unittest.TestCase):
             primary_entry.insert(0, "大和")
             aliases_text.delete("1.0", "end")
             aliases_text.insert("1.0", "ヤマト\nやまと")
-            with patch("voicebridge.app.messagebox.showerror") as show_error:
+            with patch("voicebridge.app_settings.messagebox.showerror") as show_error:
                 save_button.invoke()
                 self.assertFalse(show_error.called, show_error.call_args)
 
@@ -504,8 +504,8 @@ class PasteTargetAppTests(unittest.TestCase):
         app._last_external_title = "Test Editor"
         app.paste_target_var = Variable()
         app._gui_paste_target = None
-        with patch("voicebridge.app.foreground_window", return_value=4321):
-            with patch("voicebridge.app.is_paste_target_window", return_value=False):
+        with patch("voicebridge.app_recognition.foreground_window", return_value=4321):
+            with patch("voicebridge.app_recognition.is_paste_target_window", return_value=False):
                 app._capture_gui_paste_target()
         self.assertEqual(app._gui_paste_target, 1234)
 
@@ -517,8 +517,8 @@ class PasteTargetAppTests(unittest.TestCase):
 
     def test_invalid_target_copies_but_does_not_send_or_remove_buffer(self) -> None:
         app, copied, statuses = self._app()
-        with patch("voicebridge.app.is_window_valid", return_value=False):
-            with patch("voicebridge.app.send_ctrl_v") as send:
+        with patch("voicebridge.app_recognition.is_window_valid", return_value=False):
+            with patch("voicebridge.app_recognition.send_ctrl_v") as send:
                 app._transfer("paste", 7777)
 
         self.assertEqual(copied, ["貼り付け対象"])
@@ -528,12 +528,12 @@ class PasteTargetAppTests(unittest.TestCase):
 
     def test_failed_foreground_restore_keeps_buffer_and_sends_no_keys(self) -> None:
         app, copied, statuses = self._app()
-        with patch("voicebridge.app.top_level_window", return_value=7777):
-            with patch("voicebridge.app.is_window_valid", return_value=True):
-                with patch("voicebridge.app.is_current_process_window", return_value=False):
-                    with patch("voicebridge.app.is_ignored_foreground_window", return_value=False):
-                        with patch("voicebridge.app.restore_foreground_window", return_value=False):
-                            with patch("voicebridge.app.send_ctrl_v") as send:
+        with patch("voicebridge.app_recognition.top_level_window", return_value=7777):
+            with patch("voicebridge.app_recognition.is_window_valid", return_value=True):
+                with patch("voicebridge.app_recognition.is_current_process_window", return_value=False):
+                    with patch("voicebridge.app_recognition.is_ignored_foreground_window", return_value=False):
+                        with patch("voicebridge.app_recognition.restore_foreground_window", return_value=False):
+                            with patch("voicebridge.app_recognition.send_ctrl_v") as send:
                                 app._transfer("paste", 7777)
 
         self.assertEqual(copied, ["貼り付け対象"])
@@ -543,14 +543,14 @@ class PasteTargetAppTests(unittest.TestCase):
 
     def test_failed_key_injection_keeps_buffer_for_retry(self) -> None:
         app, copied, statuses = self._app()
-        with patch("voicebridge.app.top_level_window", return_value=7777):
-            with patch("voicebridge.app.is_window_valid", return_value=True):
-                with patch("voicebridge.app.is_current_process_window", return_value=False):
-                    with patch("voicebridge.app.is_ignored_foreground_window", return_value=False):
-                        with patch("voicebridge.app.is_paste_target_window", return_value=True):
-                            with patch("voicebridge.app.restore_foreground_window", return_value=True):
-                                with patch("voicebridge.app.foreground_window", return_value=7777):
-                                    with patch("voicebridge.app.send_ctrl_v", return_value=False):
+        with patch("voicebridge.app_recognition.top_level_window", return_value=7777):
+            with patch("voicebridge.app_recognition.is_window_valid", return_value=True):
+                with patch("voicebridge.app_recognition.is_current_process_window", return_value=False):
+                    with patch("voicebridge.app_recognition.is_ignored_foreground_window", return_value=False):
+                        with patch("voicebridge.app_recognition.is_paste_target_window", return_value=True):
+                            with patch("voicebridge.app_recognition.restore_foreground_window", return_value=True):
+                                with patch("voicebridge.app_recognition.foreground_window", return_value=7777):
+                                    with patch("voicebridge.app_recognition.send_ctrl_v", return_value=False):
                                         app._transfer("paste", 7777)
 
         self.assertEqual(copied, ["貼り付け対象"])
@@ -559,14 +559,14 @@ class PasteTargetAppTests(unittest.TestCase):
 
     def test_successful_transfer_preserves_existing_buffer_undo_contract(self) -> None:
         app, copied, _statuses = self._app()
-        with patch("voicebridge.app.top_level_window", return_value=7777):
-            with patch("voicebridge.app.is_window_valid", return_value=True):
-                with patch("voicebridge.app.is_current_process_window", return_value=False):
-                    with patch("voicebridge.app.is_ignored_foreground_window", return_value=False):
-                        with patch("voicebridge.app.is_paste_target_window", return_value=True):
-                            with patch("voicebridge.app.restore_foreground_window", return_value=True):
-                                with patch("voicebridge.app.foreground_window", return_value=7777):
-                                    with patch("voicebridge.app.send_ctrl_v", return_value=True):
+        with patch("voicebridge.app_recognition.top_level_window", return_value=7777):
+            with patch("voicebridge.app_recognition.is_window_valid", return_value=True):
+                with patch("voicebridge.app_recognition.is_current_process_window", return_value=False):
+                    with patch("voicebridge.app_recognition.is_ignored_foreground_window", return_value=False):
+                        with patch("voicebridge.app_recognition.is_paste_target_window", return_value=True):
+                            with patch("voicebridge.app_recognition.restore_foreground_window", return_value=True):
+                                with patch("voicebridge.app_recognition.foreground_window", return_value=7777):
+                                    with patch("voicebridge.app_recognition.send_ctrl_v", return_value=True):
                                         app._transfer("paste", 7777)
 
         self.assertEqual(copied, ["貼り付け対象"])

@@ -32,7 +32,6 @@
 
 | ファイル | physical lines | bytes | 超過 |
 | --- | ---: | ---: | --- |
-| `voicebridge/app.py` | 1,542 | 70,698 | 行数・byte 数 |
 | `voicebridge/core.py` | 886 | 32,836 | 行数 |
 | `voicebridge/runtime.py` | 951 | 34,669 | 行数 |
 
