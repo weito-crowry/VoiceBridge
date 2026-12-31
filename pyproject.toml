@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voicebridge"
+version = "0.1.0"
+description = "Windows resident Japanese speech input with local Haas ASR"
+readme = "README.md"
+requires-python = ">=3.14"
+license = { file = "LICENSE" }
+dependencies = [
+    "numpy>=1.26",
+    "onnxruntime>=1.19",
+    "sounddevice>=0.5",
+    "soundfile>=0.12",
+    "pystray>=0.19",
+    "Pillow>=10",
+    "threadpoolctl>=3.5",
+    "pykakasi==2.3.0",
+]
+
+[project.scripts]
+voicebridge = "voicebridge.app:main"
+
+[tool.setuptools]
+packages = ["voicebridge"]
+
+[tool.unittest]
+start-directory = "voicebridge/tests"

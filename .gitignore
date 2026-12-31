@@ -1,0 +1,32 @@
+# Local environments and interpreter artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Models, test recordings, and user data
+models/
+audio.wav
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.m4a
+settings.json
+*.log
+
+# Build outputs (do not build while dependency redistribution is unresolved)
+build/
+dist/
+*.egg-info/
+*.whl
+
+# Editors and OS metadata
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
