@@ -28,6 +28,15 @@ from voicebridge.runtime import (  # noqa: E402
     RuntimeErrorEvent,
     SileroVad,
 )
+from voicebridge import runtime as runtime_module  # noqa: E402
+from voicebridge import (  # noqa: E402
+    runtime_capture,
+    runtime_diagnostics,
+    runtime_events,
+    runtime_inference,
+    runtime_recording,
+    runtime_vad,
+)
 
 
 class FakeVad:
@@ -36,6 +45,31 @@ class FakeVad:
 
     def probability(self, _samples: np.ndarray) -> float:
         return 0.9
+
+
+class RuntimeCompatibilityTests(unittest.TestCase):
+    def test_runtime_reexports_the_original_runtime_types(self) -> None:
+        moved_types = (
+            ("AudioIngress", runtime_capture),
+            ("CaptureService", runtime_capture),
+            ("RuntimeDiagnostics", runtime_diagnostics),
+            ("RecognitionResult", runtime_events),
+            ("BarrierReached", runtime_events),
+            ("AudioLoss", runtime_events),
+            ("RuntimeErrorEvent", runtime_events),
+            ("CaptureModeChanged", runtime_events),
+            ("CaptureBlock", runtime_events),
+            ("FenceRequest", runtime_events),
+            ("RuntimeDiagnosticSnapshot", runtime_events),
+            ("InferenceWorker", runtime_inference),
+            ("ManualAudioState", runtime_recording),
+            ("ManualRecordingSnapshot", runtime_recording),
+            ("ManualRecordingBuffer", runtime_recording),
+            ("SileroVad", runtime_vad),
+        )
+        for name, owner in moved_types:
+            with self.subTest(name=name):
+                self.assertIs(getattr(runtime_module, name), getattr(owner, name))
 
 
 class AudioIngressTests(unittest.TestCase):
