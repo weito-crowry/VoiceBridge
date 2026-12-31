@@ -21,10 +21,10 @@
 
 | 対象 | 対象ファイル | 上限 | 判定 |
 | --- | --- | ---: | --- |
-| 製品・開発用 Python | `voicebridge/**/*.py` のうち `voicebridge/tests/` 外 | 600 physical lines かつ 40 KiB (40,960 bytes) | どちらかを超えたらサイズ超過 |
-| テスト Python | `voicebridge/tests/**/*.py` | 800 physical lines | 行数が上限を超えたらサイズ超過。byte 数の別上限は置かない |
+| 製品・開発用 Python | リポジトリ内の tracked first-party `*.py` のうち `tests/` 配下外 | 600 physical lines かつ 40 KiB (40,960 bytes) | どちらかを超えたらサイズ超過 |
+| テスト Python | リポジトリ内の tracked first-party `tests/**/*.py` | 800 physical lines | 行数が上限を超えたらサイズ超過。byte 数の別上限は置かない |
 
-新規モジュールは上限内で作ります。超過中の既存モジュールは、計測済みの行数・byte 数を一時 baseline として扱い、変更でその値を増やしません。責務を移す段階的分割で減ったら baseline も下げます。baseline はコードサイズ検査や分割を先送りするために引き上げません。例外が必要な場合は対象 path、metric、値、理由、TaskHub 課題を明記します。機械的な行数合わせだけの分割はしません。
+新規モジュールは上限内で作ります。超過中の既存モジュールは、計測済みの行数・byte 数を一時 baseline として扱い、どちらの値も増やしません。責務を移す段階的分割で metric が減ったら baseline をその実測値へ下げます。行数と byte 数が両方とも通常上限内に入ったら baseline 記録を除きます。新しい例外は追加しません。機械的な行数合わせだけの分割はしません。
 
 ### 既存超過の記録
 
@@ -38,21 +38,21 @@
 
 現行テストでは `voicebridge/tests/test_app.py` が 702 行で最大です。テストファイルはすべて 800 行以下です。
 
-この文書整備では上記を分割しません。段階分割は TaskHub #1014 (`app.py`)、#1015 (`core.py`)、#1016 (`runtime.py`) に分けました。CI 用サイズ検査は TaskHub #1017 です。各課題は未着手で、責務境界の確認と実装を一つずつ行います。
+この文書整備では上記を分割しません。段階分割は TaskHub #1014 (`app.py`)、#1015 (`core.py`)、#1016 (`runtime.py`) に分けました。TaskHub #1017 では下記の stage-0 サイズ検査を追加します。各課題の分割は責務境界を確認して個別に行います。
 
 ### 計測方法と対象外
 
-対象は Git で管理する VoiceBridge の first-party Python ファイルです。物理行数は `len(blob.splitlines())`、byte 数は `len(blob)` で数えます。CRLF/LF の違いと最終改行の有無で行数が変わらない方法にします。スコープは製品コード、開発用 Python、テストを分けて記録します。
+対象は Git index の stage-0 にある、リポジトリ内すべての tracked first-party Python ファイルです。tracked Python を特定のアプリディレクトリに限定しないため、`scripts/check_python_size.py` 自身も製品・開発用 Python として検査します。`tests/` という path component を含むファイルをテストとして分類し、その他を製品・開発用として分類します。物理行数は blob bytes に対する `len(blob.splitlines())`、byte 数は `len(blob)` で数えます。CRLF/LF の違いと最終改行の有無で行数が変わらない方法にします。
 
-`.venv`、`__pycache__`、bytecode、テスト cache、coverage、ログ、ローカル録音、設定、モデル、build/dist、wheel、ダウンロード物は生成物・ユーザー資産として Git に追加せず、サイズ計測の対象にも含めません。第三者ライブラリと Haas-ASR はリポジトリ外で管理します。新たな生成 Python を first-party ソースとしてコミットする場合は、既存の生成手順と理由を示して通常のサイズ基準に含めます。既存超過を包括的な除外にしません。
+`.venv`、`__pycache__`、Python / test cache、coverage、ログ、ローカル録音、設定、モデル、build/dist、wheel、ダウンロード物は生成物・ユーザー資産として Git に追加せず、サイズ計測の対象にも含めません。checker は `.venv`、`__pycache__`、Python / test cache、coverage、`build/`、`dist/`、`vendor/`、`third_party/`、`third-party/` の配下を除きます。第三者ライブラリと Haas-ASR はリポジトリ外で管理します。新たな生成 Python を first-party ソースとしてコミットする場合は、既存の生成手順と理由を示して通常のサイズ基準に含めます。既存超過を包括的な除外にしません。
 
 上記で確認した実際のサイズ検査には、関数・メソッド・クラスごとの数値上限はありません。VoiceBridge でも任意の method 行数や class 行数を追加しません。レビューでは一つの責務を保つかを確認し、読みやすさや変更単位を損なう場合は凝集した境界で分割します。
 
 ### CI とローカル検証
 
-現行 [.github/workflows/ci.yml](.github/workflows/ci.yml) は Windows runner と Python 3.14 で依存を導入し、`python -m compileall -q voicebridge` と `python -m unittest discover -s voicebridge/tests -v` を実行します。現行 workflow に Python サイズ検査はありません。今回の変更は文書のみなので workflow やコードを変更せず、サイズ検査が既に自動化されているとは扱いません。
+Windows runner と Python 3.14 を使う [.github/workflows/ci.yml](.github/workflows/ci.yml) は、既存の `python -m compileall -q voicebridge` と `python -m unittest discover -s voicebridge/tests -v` を維持し、`python scripts/check_python_size.py` も実行します。checker は stage-0 Git index blob を読みます。ローカルで変更を検査するときは、対象ファイルとこの文書を先に stage してから `python scripts/check_python_size.py` を実行します。
 
-自動検査を追加する別課題では、tracked Python の physical lines と raw bytes を計測し、新規ファイルの上限超過と既存 baseline の増加を報告・失敗にします。検査はサイズ値、path、超過 metric を出し、baseline の一覧も段階分割に合わせて更新します。その課題が完了するまでは、Python ファイルを新設・変更する PR のレビューに上記の実測値を記録し、既存 CI の compile と unittest を引き続き実行します。
+Pull request では checker を `--base-ref <PR base commit>` 付きでも実行します。baseline の metric 増加と新規例外を失敗にし、減少と削除だけを許可します。検査結果は path、metric、測定値、通常上限または baseline を表示します。Python サイズ検査に関する境界値、超過、baseline、改行、index、追加・削除、エラー終了は unittest で確認します。
 
 ## テスト、生成物、音声プライバシー
 
