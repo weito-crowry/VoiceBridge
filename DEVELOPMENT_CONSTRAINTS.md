@@ -32,7 +32,6 @@
 
 | ファイル | physical lines | bytes | 超過 |
 | --- | ---: | ---: | --- |
-| `voicebridge/core.py` | 886 | 32,836 | 行数 |
 | `voicebridge/runtime.py` | 951 | 34,669 | 行数 |
 
 現行テストでは `voicebridge/tests/test_app.py` が 702 行で最大です。テストファイルはすべて 800 行以下です。

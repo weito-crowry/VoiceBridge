@@ -28,6 +28,15 @@ from voicebridge.core import (  # noqa: E402
     vad_threshold_from_sensitivity,
     validate_wake_words,
 )
+from voicebridge import (  # noqa: E402
+    core as core_api,
+    core_audio,
+    core_commands,
+    core_inference,
+    core_segmentation,
+    core_settings,
+    core_state,
+)
 
 
 def segment(
@@ -356,6 +365,53 @@ class TransferAndSettingsTests(unittest.TestCase):
             vad_threshold_from_sensitivity(101)
         with self.assertRaises(ValueError):
             vad_sensitivity_from_threshold(0.0)
+
+
+class CoreCompatibilityTests(unittest.TestCase):
+    def test_core_reexports_public_symbols_by_identity(self) -> None:
+        modules_and_names = (
+            (core_audio, (
+                "AudioLevelMeter",
+                "AudioLevelReading",
+                "MeterStatus",
+                "dbfs_from_samples",
+                "dbfs_to_percent",
+                "vad_sensitivity_from_threshold",
+                "vad_threshold_from_sensitivity",
+            )),
+            (core_commands, (
+                "ParsedCommand",
+                "normalize_wake_word",
+                "parse_voice_command",
+                "prepare_wake_word_reading",
+                "validate_wake_words",
+            )),
+            (core_inference, (
+                "InferenceQueue",
+                "QueueBarrier",
+                "RevisionGate",
+                "deduplicate_overlap",
+                "reusable_preview",
+                "transfer_action_for_focus",
+            )),
+            (core_segmentation, ("Segment", "Segmenter")),
+            (core_settings, ("Settings",)),
+            (core_state, ("AppState", "BufferEntry", "CaptureMode", "TranscriptBuffer")),
+        )
+        for module, names in modules_and_names:
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertIs(getattr(core_api, name), getattr(module, name))
+
+    def test_segment_type_is_shared_with_inference_module(self) -> None:
+        self.assertIs(core_inference.Segment, core_segmentation.Segment)
+
+    def test_command_exports_use_one_converter_module_state(self) -> None:
+        command_globals = vars(core_commands)
+        self.assertIs(core_api.normalize_wake_word.__globals__, command_globals)
+        self.assertIs(core_api.prepare_wake_word_reading.__globals__, command_globals)
+        self.assertIs(core_commands._reading_converter.__globals__, command_globals)
+        self.assertIs(command_globals["_READING_CONVERTER_LOCK"], core_commands._READING_CONVERTER_LOCK)
 
 
 if __name__ == "__main__":
