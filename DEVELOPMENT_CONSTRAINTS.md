@@ -28,11 +28,7 @@
 
 ### 既存超過の記録
 
-次の値は clean な base commit `f1ec3f21cf2405e718588a2db2452a23445c6d6a` の tracked Python bytes から計測しました。行数は物理行数、byte 数は Git blob の raw bytes です。
-
-| ファイル | physical lines | bytes | 超過 |
-| --- | ---: | ---: | --- |
-| `voicebridge/runtime.py` | 951 | 34,669 | 行数 |
+現行コードにサイズ超過の baseline 例外はありません。
 
 現行テストでは `voicebridge/tests/test_app.py` が 702 行で最大です。テストファイルはすべて 800 行以下です。
 
